@@ -83,6 +83,7 @@ while (true)
     Console.WriteLine("║  8.  Аналітика       — рейтинги, виручка     ║");
     Console.WriteLine("║  9.  Плани лікування — рефлексія, атрибути   ║");
     Console.WriteLine("║  10. Файли           — лог, звіти, імпорт    ║");
+    Console.WriteLine("║  11. Звіти           — LINQ-аналітика        ║");
     Console.WriteLine("║  0.  Вийти                                   ║");
     Console.WriteLine("╚══════════════════════════════════════════════╝");
     Console.Write("Оберіть розділ: ");
@@ -98,6 +99,7 @@ while (true)
     else if (choice == "8") AnalyticsMenu(clinic);
     else if (choice == "9") TreatmentPlansMenu(clinic);
     else if (choice == "10") FilesMenu(clinic);
+    else if (choice == "11") ReportsMenu(clinic);
     else if (choice == "0")
     {
         clinic.Tracker.PrintSummary();
@@ -1065,6 +1067,80 @@ void FilesMenu(Clinic c)
             ImportResult result = CsvImporter.ImportPatients(c, filePath);
             result.Print();
             c.Logger.LogInfo($"Імпорт CSV ({filePath}): імпортовано {result.Imported}, пропущено {result.Skipped}");
+        }
+        else if (choice == "0") break;
+    }
+}
+
+void ReportsMenu(Clinic clinic)
+{
+    while (true)
+    {
+        Console.WriteLine("\n── Звіти ───────────────────────");
+        Console.WriteLine("1. Спеціальності");
+        Console.WriteLine("2. Найзавантаженіший лікар");
+        Console.WriteLine("3. Пацієнти з кількома візитами");
+        Console.WriteLine("4. Топ-3 лікарів за виручкою");
+        Console.WriteLine("5. Чи є термінові записи");
+        Console.WriteLine("6. Активні спеціальності");
+        Console.WriteLine("7. Виручка по місяцях");
+        Console.WriteLine("0. Назад");
+        Console.Write("Оберіть: ");
+
+        string choice = Console.ReadLine()!;
+        if (choice == "1")
+        {
+            foreach (SpecialityReport report in clinic.Reports.GetSpecialityStats())
+            {
+                Console.WriteLine(report);
+            }
+        }
+        else if (choice == "2")
+        {
+            string? busiest = clinic.Reports.FindBusiestDoctorName();
+            Console.WriteLine(busiest ?? "немає лікарів");
+        }
+        else if (choice == "3")
+        {
+            Console.Write("Мінімальна кількість візитів: ");
+            if (int.TryParse(Console.ReadLine()!, out int minVisits))
+            {
+                foreach (string name in clinic.Reports.GetPatientsWithMultipleVisits(minVisits))
+                {
+                    Console.WriteLine(name);
+                }
+            }
+            else
+            {
+                Console.WriteLine("Помилка: Введено некоректне число.");
+                clinic.Logger.LogWarning("Помилка введення: Введено некоректне число.");
+            }
+        }
+        else if (choice == "4")
+        {
+            int rank = 1;
+            foreach (DoctorStats doc in clinic.Reports.GetTopEarners(3))
+            {
+                Console.WriteLine($"{rank++}. {doc.FullName} — {doc.TotalRevenue:F2} грн");
+            }
+        }
+        else if (choice == "5")
+        {
+            Console.WriteLine(clinic.Reports.HasAnyUrgentAppointments() ? "Так" : "Ні");
+        }
+        else if (choice == "6")
+        {
+            foreach (Speciality spec in clinic.Reports.GetActiveSpecialities())
+            {
+                Console.WriteLine(ClinicFormatter.FormatSpeciality(spec));
+            }
+        }
+        else if (choice == "7")
+        {
+            foreach (var item in clinic.Reports.GetMonthlyRevenue())
+            {
+                Console.WriteLine($"{item.Year}/{item.Month:D2} — {item.Total:F2} грн");
+            }
         }
         else if (choice == "0") break;
     }
